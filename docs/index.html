@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ancilla: keep requirements, use cases and code in step</title>
+<meta name="description" content="A Claude Code and Google Antigravity plugin that writes BRDs, use cases and code-level flows from one another, and tells you which side changed.">
+<meta name="theme-color" content="#2b3191">
+<link rel="icon" type="image/png" href="assets/icon.png">
+<link rel="preload" href="assets/libre-franklin-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: "Libre Franklin"; font-weight: 100 900; font-display: swap; src: url("assets/libre-franklin-latin.woff2") format("woff2"); }
+:root {
+  --carbon: #2b3191; --carbon-deep: #1f2470; --ink: #1c1f4f; --soft: #4b4f86;
+  --white: #fff; --canary: #ffe45c; --pink: #ffb4c8; --tint: #eceefa; --line: #c9cdec;
+  --mono: ui-monospace, "Cascadia Code", SFMono-Regular, Consolas, monospace;
+  color-scheme: light; accent-color: var(--carbon);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 24px; scrollbar-color: var(--carbon) var(--tint); }
+body { margin: 0; background: var(--white); color: var(--ink); font: 17px/1.6 "Libre Franklin", system-ui, sans-serif; }
+::selection { background: var(--canary); color: var(--ink); }
+a { color: var(--carbon); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--carbon); outline-offset: 3px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+.top { background: var(--carbon); color: var(--white); padding-bottom: 64px; }
+.top a { color: var(--white); }
+.top :focus-visible { outline-color: var(--canary); }
+nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; padding: 20px 0; }
+nav a { text-decoration: none; padding: 6px 0; }
+nav a:hover { text-decoration: underline; }
+nav .name { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.1rem; margin-right: auto; }
+nav .name img { width: 30px; height: 30px; border-radius: 6px; }
+.lead { display: grid; grid-template-columns: 1.25fr 1fr; gap: 24px 56px; align-items: end; padding: 32px 0 44px; }
+h1 { font-size: clamp(2.2rem, 5vw, 3.7rem); line-height: 1.04; letter-spacing: -.03em; font-weight: 800; margin: 0; text-wrap: balance; }
+.lead p { margin: 0; font-size: 1.1rem; max-width: 36em; color: #e3e5fb; }
+
+.set { display: grid; grid-template-columns: repeat(3, 1fr); }
+.sheet { position: relative; color: var(--ink); padding: 0 22px 20px; display: flex; flex-direction: column; min-width: 0; transition: transform .5s cubic-bezier(.16, 1, .3, 1), box-shadow .5s cubic-bezier(.16, 1, .3, 1); }
+.sheet::before { content: ""; height: 26px; margin: 0 -22px; background: radial-gradient(circle, var(--carbon) 4px, transparent 4.6px) 50% 50% / 26px 26px repeat-x; border-bottom: 1px dashed color-mix(in srgb, var(--carbon) 45%, transparent); }
+.sheet h2 { font-size: 1.2rem; line-height: 1.25; letter-spacing: -.01em; margin: 18px 0 2px; }
+.sheet .path { font: .78rem/1.5 var(--mono); overflow-wrap: anywhere; margin: 0 0 16px; color: #33376f; }
+.sheet .fact { margin: 0 0 20px; flex: 1; }
+.sheet code { font-size: .86rem; overflow-wrap: anywhere; }
+.sheet b { font-weight: 700; background: color-mix(in srgb, var(--carbon) 13%, transparent); padding: 1px 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.brd { background: var(--white); } .uc { background: var(--canary); } .code { background: var(--pink); }
+.sheet.moved { transform: translateY(22px) rotate(-1.1deg); box-shadow: 0 14px 26px rgb(0 0 0 / .32); z-index: 1; }
+.sheet.moved b { background: var(--carbon); color: var(--white); }
+button { font: 600 .95rem/1.2 "Libre Franklin", system-ui, sans-serif; color: var(--white); background: var(--carbon); border: 0; border-radius: 3px; padding: 12px 16px; min-height: 44px; cursor: pointer; align-self: start; }
+button:hover { background: var(--carbon-deep); }
+.sheet button:focus-visible { outline-color: var(--carbon); }
+.said { margin-top: 44px; background: var(--carbon-deep); padding: 18px 22px; }
+.said p { margin: 0 0 6px; color: #cfd3f7; font-size: .95rem; }
+.said pre { margin: 0; min-height: 4.8em; font: .92rem/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--white); }
+
+main section { padding: 72px 0 0; }
+main h2 { font-size: clamp(1.6rem, 3vw, 2.15rem); line-height: 1.15; letter-spacing: -.02em; font-weight: 800; margin: 0 0 14px; text-wrap: balance; }
+main h3 { font-size: 1.1rem; margin: 32px 0 6px; }
+main p, main li { max-width: 68ch; }
+main p { margin: 0 0 16px; }
+.overview-fig { margin: 28px 0 0; }
+.overview-fig img { display: block; width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--line); }
+.scroll { overflow-x: auto; margin: 24px 0 0; }
+table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: .98rem; line-height: 1.5; }
+th, td { text-align: left; vertical-align: top; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+thead th { background: var(--tint); border-bottom: 2px solid var(--carbon); }
+tbody th { font-weight: 600; }
+.versus td:last-child, .versus thead th:last-child { background: var(--canary); border-bottom-color: #d9bd25; }
+.versus thead th:last-child { border-bottom: 2px solid var(--carbon); }
+td code, p code, li code { font: .88em var(--mono); background: var(--tint); padding: 2px 5px; border-radius: 3px; }
+.said code, .sheet code { font-family: var(--mono); background: none; padding: 0; color: inherit; }
+.nowrap { white-space: nowrap; }
+.block { background: var(--tint); font: .92rem/1.7 var(--mono); padding: 18px 20px; margin: 16px 0 24px; overflow-x: auto; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 64px; }
+footer { margin-top: 88px; background: var(--canary); padding: 40px 0; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 40px; justify-content: space-between; align-items: baseline; }
+footer p { margin: 0; font-size: 1.25rem; font-weight: 700; letter-spacing: -.01em; }
+
+@media (max-width: 860px) {
+  .lead, .two { grid-template-columns: 1fr; }
+  .set { grid-template-columns: 1fr; }
+  .sheet.moved { transform: translateX(12px) rotate(.5deg); }
+  .top { overflow-x: clip; }
+  nav .name { width: 100%; }
+}
+@media (max-width: 700px) {
+  table { min-width: 0; }
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  tbody, tr, th, td { display: block; }
+  tbody th, tbody td { padding: 10px 14px; border: 0; }
+  tbody th { background: var(--tint); }
+  tr { border: 1px solid var(--line); margin-bottom: 14px; }
+  .versus td::before { display: block; font-weight: 700; font-size: .88rem; }
+  .versus td:nth-child(2)::before { content: "Without Ancilla"; }
+  .versus td:nth-child(3)::before { content: "With Ancilla"; }
+  .block { white-space: pre-wrap; overflow-wrap: anywhere; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .sheet { transition: none; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <nav aria-label="Main">
+      <a class="name" href="#top"><img src="assets/icon.png" alt="" width="30" height="30">Ancilla</a>
+      <a href="#why">Why</a><a href="#commands">Commands</a><a href="#install">Install</a><a href="#limits">Limits</a>
+      <a href="https://github.com/vishalrai123/ancilla">GitHub</a>
+    </nav>
+    <div class="lead" id="top">
+      <h1>Know when your requirements and your code stop agreeing</h1>
+      <p>Ancilla is a plugin for Claude Code and Google Antigravity. It writes requirements, use cases and flows from one another, links each use case to the exact methods behind it, and tells you which side changed.</p>
+    </div>
+    <div class="set">
+      <article class="sheet brd" data-side="brd">
+        <h2>The requirement</h2>
+        <p class="path">brd/BRD-01-orders.md</p>
+        <p class="fact">BR-01.2 A refund is possible for <b data-now="7 days" data-new="14 days">7 days</b> after payment.</p>
+        <button type="button" hidden aria-pressed="false">Change the requirement</button>
+      </article>
+      <article class="sheet uc" data-side="usecase">
+        <h2>The use case</h2>
+        <p class="path">usecases/UC-01.1-refund-an-order.md</p>
+        <p class="fact">The system checks the order is theirs and was paid no more than <b data-now="7 days" data-new="30 days">7 days</b> ago.</p>
+        <button type="button" hidden aria-pressed="false">Change the use case</button>
+      </article>
+      <article class="sheet code moved" data-side="code">
+        <h2>The code</h2>
+        <p class="path">src/orders.js#refund</p>
+        <p class="fact"><code>if (Date.now() - order.paidAt &gt; <b data-now="7" data-new="14">14</b> * DAY) throw new Error('Too late');</code></p>
+        <button type="button" hidden aria-pressed="true">Put the code back</button>
+      </article>
+    </div>
+    <div class="said">
+      <p>What <code>/ancilla:check</code> says</p>
+      <pre role="status">1 BRD, 1 use case
+Out of step (1):
+  UC-01.1: code changed: run code-to-usecase UC-01.1</pre>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="why">
+    <h2>What changes when you use it</h2>
+    <p>Requirements go stale quietly. The code moves on, someone edits a document, and nobody can say which one is right. Ancilla has already been used on real project work to stop exactly that.</p>
+    <figure class="overview-fig">
+      <img src="assets/ancilla-overview.jpg" alt="Ancilla: 3-way BRD, use case, and code traceability and drift triage diagram.">
+    </figure>
+    <div class="scroll" tabindex="0" role="region" aria-label="With and without Ancilla"><table class="versus">
+      <thead><tr><th scope="col">When this happens</th><th scope="col">Without Ancilla</th><th scope="col">With Ancilla</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Code changes</th><td>Someone has to remember which document it affects</td><td>The affected use case is named, with the command to run</td></tr>
+        <tr><th scope="row">A document and the code both change</th><td>The last person to write wins</td><td>It reports a conflict and a person decides</td></tr>
+        <tr><th scope="row">The code breaks a written rule</th><td>The document gets “updated” to match the bug</td><td>The rule stays and the breach is listed as a known problem</td></tr>
+        <tr><th scope="row">A rule is agreed but not built</th><td>It reads as if it already works</td><td>It is marked “not built yet” and has its own use case to build from</td></tr>
+        <tr><th scope="row">“Where is this rule enforced?”</th><td>Search the codebase</td><td>Open the map: requirement, use case, method</td></tr>
+        <tr><th scope="row">An old app has no requirements</th><td>Weeks of reading, or none are written</td><td>Drafted from the code, screen by screen, with sources</td></tr>
+      </tbody>
+    </table></div>
+    <h3>The same request, tried both ways</h3>
+    <p>Each test case gives an agent one request on a small sample shop, once with the plugin and once without. The plugin was improved between runs, so read these as examples and not as a benchmark. They are in <a href="https://github.com/vishalrai123/ancilla/tree/main/evals"><code>evals/</code></a> if you want to run them yourself.</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="Results of the test cases"><table class="versus">
+      <thead><tr><th scope="col">Situation</th><th scope="col">Claude alone</th><th scope="col">Claude with Ancilla</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">The document and the code were both edited</th><td>Rewrote the business rule without asking</td><td>Changed nothing, showed all three values and asked</td></tr>
+        <tr><th scope="row">The code dropped a check the rules require</th><td>Mentioned it in chat only</td><td>Recorded it in the requirement as a known problem</td></tr>
+        <tr><th scope="row">A new rule was added that the code lacks</th><td>Rewrote the existing flow as if the rule was built, and said in chat that it is not</td><td>Left the existing flow alone and wrote new use cases marked as not built</td></tr>
+        <tr><th scope="row">A new flow was agreed first</th><td>Added the rules with nothing to show that one is not built</td><td>Added the rules and marked the one that is not built</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section id="commands">
+    <h2>Four directions and one check</h2>
+    <p>Start from whichever side you have. You can also just ask in plain words, such as “document what this app does” or “what is out of date?”</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="Commands"><table>
+      <thead><tr><th scope="col">Command</th><th scope="col">Use it when</th></tr></thead>
+      <tbody>
+        <tr><td class="nowrap"><code>/ancilla:code-to-brd</code></td><td>You have an app and no requirements, or the code moved on</td></tr>
+        <tr><td class="nowrap"><code>/ancilla:brd-to-usecase BRD-04</code></td><td>A requirement is new or changed</td></tr>
+        <tr><td class="nowrap"><code>/ancilla:usecase-to-brd UC-04.3</code></td><td>A flow was agreed or edited first</td></tr>
+        <tr><td class="nowrap"><code>/ancilla:code-to-usecase UC-04.3</code></td><td>Code changed and the flow should follow</td></tr>
+        <tr><td class="nowrap"><code>/ancilla:check</code></td><td>You want to know what is out of date, or where something lives</td></tr>
+      </tbody>
+    </table></div>
+    <div class="two">
+      <div>
+        <h3>Where everything lives</h3>
+        <p>Requirements go in <code>docs/spec/brd/</code> and use cases in <code>docs/spec/usecases/</code>. Your code stays where it is. A generated <code>MAP.md</code> lists every link in both directions, plus the files no use case mentions.</p>
+      </div>
+      <div>
+        <h3>How it knows</h3>
+        <p>After a comparison it stores a short fingerprint of the requirement, the use case and the exact methods the use case names. If one fingerprint changes, it names the side. If two change, it asks. No model is involved in the check, so it costs no tokens and runs in CI.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="install">
+    <h2>Install</h2>
+    <p>You need Node 20 or later and nothing else.</p>
+    <h3>Claude Code</h3>
+    <pre class="block">/plugin marketplace add vishalrai123/ancilla
+/plugin install ancilla@ancilla</pre>
+    <h3>Google Antigravity</h3>
+    <pre class="block">agy plugin install https://github.com/vishalrai123/ancilla</pre>
+    <p>Or clone directly into your global plugins folder:</p>
+    <pre class="block">git clone https://github.com/vishalrai123/ancilla ~/.gemini/config/plugins/ancilla</pre>
+    <h3>Your first run</h3>
+    <p>Open your project and ask for one screen or folder first, so you can judge the result before doing the whole app. In Antigravity, ask for the skill by name or describe what you want in plain words.</p>
+    <pre class="block">/ancilla:code-to-brd the orders screen
+/ancilla:check</pre>
+  </section>
+
+  <section id="limits">
+    <h2>What it will not do</h2>
+    <ul>
+      <li>It never edits your code.</li>
+      <li>“Agree” means nothing changed since the last comparison. It does not prove a document is right.</li>
+      <li>A method is tracked by its own text. A change inside something it calls is noticed only if the use case names that too.</li>
+      <li>Exact methods are found in Java, JavaScript, TypeScript, React and Python. Elsewhere it tracks the whole file when it cannot find the method, so it may report a change you do not care about.</li>
+    </ul>
+  </section>
+</main>
+
+<footer><div class="wrap">
+  <p>One fact, three places, no guessing.</p>
+  <a href="https://github.com/vishalrai123/ancilla">Source and full guide on GitHub</a>
+</div></footer>
+
+<script>
+const NAMES = { brd: 'BRD', usecase: 'use case', code: 'code' };
+const ADVICE = {
+  brd: 'BRD-01 changed: run brd-to-usecase BRD-01',
+  usecase: 'use case changed: run usecase-to-brd UC-01.1, and check the code still does this',
+  code: 'code changed: run code-to-usecase UC-01.1',
+};
+const LABEL = { brd: 'requirement', usecase: 'use case', code: 'code' };
+const sheets = [...document.querySelectorAll('.sheet')];
+const out = document.querySelector('[role=status]');
+for (const sheet of sheets) {
+  const button = sheet.querySelector('button');
+  const value = sheet.querySelector('b');
+  button.hidden = false;
+  button.addEventListener('click', () => {
+    const moved = sheet.classList.toggle('moved');
+    button.setAttribute('aria-pressed', moved);
+    button.textContent = `${moved ? 'Put' : 'Change'} the ${LABEL[sheet.dataset.side]}${moved ? ' back' : ''}`;
+    value.textContent = moved ? value.dataset.new : value.dataset.now;
+    const sides = sheets.filter((s) => s.classList.contains('moved')).map((s) => s.dataset.side);
+    const text = sides.length === 1 ? ADVICE[sides[0]]
+      : `CONFLICT, ${new Intl.ListFormat('en').format(sides.map((s) => NAMES[s]))} ${sides.length === 2 ? 'both' : 'all'} changed: ask which one is right`;
+    out.textContent = `1 BRD, 1 use case\n${sides.length ? `Out of step (1):\n  UC-01.1: ${text}` : 'BRDs, use cases and code agree.'}`;
+  });
+}
+</script>
+</body>
+</html>

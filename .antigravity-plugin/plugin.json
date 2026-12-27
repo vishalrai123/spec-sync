@@ -1,0 +1,18 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "ancilla",
+  "displayName": "Ancilla",
+  "version": "1.0.0",
+  "description": "Keep BRDs, use cases and code in step: write any one from another, map what lies where, and see which side changed.",
+  "logo": ".claude-plugin/icon.png",
+  "suggestedPrompts": [
+    "Check whether our BRDs, use cases, and code are in step",
+    "Document what this app offers by writing BRDs and use cases from the code",
+    "Update the use cases to match our latest BRD changes"
+  ],
+  "author": { "name": "vishalrai123" },
+  "homepage": "https://github.com/vishalrai123/ancilla#readme",
+  "repository": "https://github.com/vishalrai123/ancilla",
+  "license": "MIT",
+  "keywords": ["brd", "requirements", "use-cases", "documentation", "traceability"]
+}

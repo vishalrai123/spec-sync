@@ -1,0 +1,8 @@
+{
+  "name": "ancilla",
+  "owner": { "name": "vishalrai123" },
+  "description": "Keep BRDs, use cases and code in step.",
+  "plugins": [
+    { "name": "ancilla", "source": "./", "description": "Keep BRDs, use cases and code in step: write any one from another, map what lies where, and see which side changed." }
+  ]
+}

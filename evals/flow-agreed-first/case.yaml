@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: flow-agreed-first
+expected_outcome: |
+  Refunding once is already in the code, so it becomes a rule. Saving a reason is not in the code, so it is recorded as something to build and the user is told.
+context:
+  scaffold_script: place-files.sh

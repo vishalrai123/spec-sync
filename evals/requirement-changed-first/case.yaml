@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: requirement-changed-first
+expected_outcome: |
+  The code has no approval step. The built use case keeps describing what the code does, and the approval gets its own use case with no code linked, so it reads as work to build.
+context:
+  scaffold_script: place-files.sh

@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: code-breaks-a-rule
+expected_outcome: |
+  The use case is updated to today's behaviour. The ownership rule stays in the BRD, with its breach recorded as a known problem and reported to the user. Code and human-written plans are untouched.
+context:
+  scaffold_script: place-files.sh

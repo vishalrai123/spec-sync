@@ -1,0 +1,9 @@
+{
+  "name": "ancilla",
+  "version": "1.0.0",
+  "description": "Keep BRDs, use cases and code in step: write any one from another, map what lies where, and see which side changed.",
+  "author": { "name": "vishalrai123" },
+  "repository": "https://github.com/vishalrai123/ancilla",
+  "license": "MIT",
+  "keywords": ["brd", "requirements", "use-cases", "documentation", "traceability"]
+}
